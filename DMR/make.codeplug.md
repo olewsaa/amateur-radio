@@ -105,8 +105,11 @@ Being a text file it can be edited in a normal text editor. Just keep in mind
 that the numbering of entries are sensitive to any changes. 
 
 The script will download the list of DMR users from radioID and extract 
-Nordic users. There is an elaborate RegExp selecting only Nordic users. 
+some selected users. There is an elaborate RegExp selecting only Nordic users. 
 This can be altered to select other regions og countries. 
+
+In addition the file 9900_last_heard.csv is file containg the last 9900 users 
+who keyed up.
 
 ## Writing the codeplug to the radio.
 
