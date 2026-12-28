@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+#
+#
+# Script to collect last heard (keyed up) stations.
+# 
+# Logs entries and stops at 9900 to make room for
+# some extra stuff while keeping the total less than
+# 10k which is common limitation on a few DMR radios. 
+#
+# Code mostly generated interactively with gemini.
+#
+# Ole W. Saastad, LB4PJ
+#
+# v0.1 26 Dec 2026
+#
+
+import csv
+import json
+import os
+import re
+import time
+import socketio
+
+OUTPUT_FILE = "9900_last_heard.csv"
+TARGET_UNIQUE_USERS = 9900
+
+ID_7_DIGITS = re.compile(r"^\d{7}$")
+VALID_CALLSIGN = re.compile(r"^[A-Z]{1,2}\d[A-Z]{1,4}$")
+VALID_CALLSIGN_DIGIT_FIRST = re.compile(r"^\d[A-Z]\d[A-Z]{1,4}$")
+
+# Filter out repeaters, reflectors, bridges, clubs, nodes, hotspots, etc.
+NON_USER_KEYWORDS = re.compile(
+    r"\b("
+    r"repeater|rptr|rpt|digipeater|digi|hotspot|simplex|beacon|link|"
+    r"reflector|bridge|gateway|node|parrot|net\s*control|club|arc|ara|"
+    r"association|society|radio\s*club|emcomm|ares|races|dmr\s*marc|brandmeister"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Maps radio_id -> (callsign, display_name, stop_ts)
+seen: dict[str, tuple[str, str, int]] = {}
+
+# Resume from existing ../9900_last_heard.csv if present
+if os.path.exists(OUTPUT_FILE):
+    with open(OUTPUT_FILE, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            radio_id = (row.get("Radio ID") or "").strip()
+            callsign = (row.get("Callsign") or "").strip().upper()
+            display_name = (row.get("Name") or "").strip()
+            if radio_id and callsign:
+                # Assign timestamp 0 for resumed rows so live updates sort ahead
+                seen[radio_id] = (callsign, display_name, 0)
+    print(f"Loaded {len(seen)} existing unique users from {OUTPUT_FILE}")
+
+
+def is_valid_callsign(cs: str) -> bool:
+    cs = cs.strip().upper()
+    if not cs or " " in cs or "/" in cs:
+        return False
+    return bool(VALID_CALLSIGN.match(cs) or VALID_CALLSIGN_DIGIT_FIRST.match(cs))
+
+
+def is_non_user(callsign: str, name: str) -> bool:
+    if not name:
+        return True
+    return bool(NON_USER_KEYWORDS.search(f"{callsign} {name}"))
+
+
+def save_csv() -> None:
+    # Sort newest first (stop_ts descending) and cap at TARGET_UNIQUE_USERS
+    rows = sorted(seen.items(), key=lambda item: item[1][2], reverse=True)[:TARGET_UNIQUE_USERS]
+
+    os.makedirs(os.path.dirname(os.path.abspath(OUTPUT_FILE)), exist_ok=True)
+    with open(OUTPUT_FILE, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Radio ID", "Callsign", "Name", "Contact Type", "Call Receive Tone"])
+        for radio_id, (callsign, display_name, _ts) in rows:
+            writer.writerow([radio_id, callsign, display_name, "Private Call", "No"])
+
+
+sio = socketio.Client(reconnection=True)
+raw_count = 0
+
+
+@sio.event
+def connect():
+    print("Connected to BrandMeister live Last Heard stream...")
+    sio.emit("join", "everything")
+    print("Joined 'everything' stream. Waiting for transmissions...")
+
+
+@sio.event
+def disconnect():
+    print("Disconnected. Reconnecting...")
+
+
+@sio.on("mqtt")
+def on_mqtt(msg):
+    global raw_count
+    raw_count += 1
+
+    payload_str = msg.get("payload") if isinstance(msg, dict) else None
+    if not payload_str:
+        return
+
+    try:
+        data = json.loads(payload_str)
+    except json.JSONDecodeError:
+        return
+
+    radio_id = str(data.get("SourceID", "")).strip()
+    callsign = str(data.get("SourceCall", "")).strip().upper()
+    name = str(data.get("SourceName", "")).strip().replace(",", " ")
+    tg = str(data.get("DestinationID", "")).strip()
+    stop_ts = int(data.get("Stop") or data.get("Start") or time.time())
+
+    if raw_count <= 3:
+        print(f"Sample event #{raw_count}: {radio_id} {callsign} ({name}) -> TG {tg}")
+
+    if not ID_7_DIGITS.match(radio_id):
+        return
+    if not is_valid_callsign(callsign):
+        return
+    if is_non_user(callsign, name):
+        return
+
+    # Avoid duplicating callsign if SourceName already starts with it
+    if name.upper().startswith(callsign):
+        display_name = name
+    else:
+        display_name = f"{callsign} {name}".strip()
+
+    is_new = radio_id not in seen
+    seen[radio_id] = (callsign, display_name, stop_ts)
+
+    if is_new and len(seen) % 25 == 0:
+        print(f"Unique active users collected: {len(seen)} (raw events: {raw_count})")
+        save_csv()
+
+    if len(seen) >= TARGET_UNIQUE_USERS:
+        print(f"Reached {TARGET_UNIQUE_USERS} unique users. Saving and exiting...")
+        save_csv()
+        sio.disconnect()
+
+
+try:
+    sio.connect(
+        "https://api.brandmeister.network",
+        socketio_path="/lh/socket.io",
+        transports=["websocket"],
+    )
+    sio.wait()
+except KeyboardInterrupt:
+    print("\nStopping...")
+finally:
+    save_csv()
+    print(f"Saved {min(len(seen), TARGET_UNIQUE_USERS)} unique active users to {OUTPUT_FILE}")
+
+
+    
