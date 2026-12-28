@@ -98,7 +98,7 @@ As these seldom changes I did not program in the automatic numbering.
 To generate the config file just issue the command (remember to make it 
 executable using chmod +x make.codeplug) :
 ```bash
-./make.codeplug > my-config-script.conf
+./make.codeplug "RADIO"  my-codeplug.conf
 ```
 this will make an ASCII test file containing the configuration, AKA codeplug.
 Being a text file it can be edited in a normal text editor. Just keep in mind
@@ -112,7 +112,7 @@ This can be altered to select other regions og countries.
 
 After making the config file it can be written to the radio :
 ```bash
-dmrconfig -c my-config-script.conf
+dmrconfig -c my-codeplug.conf
 ```
 The config file should probably have some sensible naming like 2026-FEB-27.conf or something
 similar to keep a older ones when updates and additions might introduce errors.
