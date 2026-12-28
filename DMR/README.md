@@ -22,6 +22,9 @@ shows the correct ham identity upon reception.
 * **Multi-Radio Ready:** Easily adapts to multiple radios supported 
 by `dmrconfig` (e.g., TYT MD-9600, Baofeng DM-1701/Retevis RT84) by 
 modifying a single parameter.
+* **Last heard list** A list of the last 9900 users keyed up collected
+at some interval. A script is given to do the collection youself. 
+
 
 ## Prerequisites
 You must have `dmrconfig` installed. See the 
@@ -96,25 +99,27 @@ Contact Name Type ID RxTone
 2 Norway Group 242 +
 ```
 
-### Real codeplug files
+### Input files
 The files 
  - users.inp
  - analog.channels.inp
  - digital.repeaters.inp
  - talkgroups.inp
  - contacts.inp
-are real files used in my radios. 
-
-
+ - 9900\_last\_heard.csv
+are real files used in my radios, the last one is the 
+result of logging users who keyed up.
 
 
 ## Note on "Last Heard" Data Fetching
-In earlier versions of the amateur radio DMR networks, a master flat-file 
-containing a simple "Last Heard" active user dump was easily accessible or 
-exposed directly online. Due to architectural changes, database load 
-restrictions, and optimisations on the Brandmeister network (migrating 
-backend lookups ahead of time to master servers), these legacy raw text 
-endpoints are no longer available or updated.
+
+Several years ago, BrandMeister redesigned its backend and restricted
+its public REST API. Older scripts and third-party websites that
+scraped the legacy v1 API stopped working because BrandMeister moved
+to API v2 and a real-time Socket.IO event stream for live call
+monitoring.
+
+### Collect yourself
 
 The file *bm_last_heard.md* and the script *bm_last_heard* solves
 the issue of collecting last heard / last keyed up. 
