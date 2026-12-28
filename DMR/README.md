@@ -62,7 +62,7 @@ Create these files in the same directory:
 
 
 ### 1. `user.inp`
-The operator/station DMR Radioid, call sign and name. 
+The operator/station DMR RadioID, call sign and name. 
 
 ### 2. `analog.channels.inp`
 *Analog channels grouped under geographical header markers (`#`).*
