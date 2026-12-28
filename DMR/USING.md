@@ -1,7 +1,7 @@
 # Using the script and programming the radio
 
 ## Populate the input files 
-The script *README.intro.md* explain how to populate the input files. 
+The file *README.md* explain how to populate the input files. 
 The user need to enter some operator info, channels (analog and digital)
 and talkgroups. 
 
