@@ -1,7 +1,7 @@
 # Using the script and programming the radio
 
 ## Populate the input files 
-The file *README.md* explain how to populate the input files. 
+The script *README.intro.md* explain how to populate the input files. 
 The user need to enter some operator info, channels (analog and digital)
 and talkgroups. 
 
@@ -29,11 +29,11 @@ Connect the USB cable and turn the radio on.
 
 The executable *dmrconfig* is used to write to the radio:
 ```console
-./dmrconfig -c codeplug.conf
+./dmrconfig -c DM1701.conf
 ```
 Example:
 ```console
-./dmrconfig -c DM1701.conf
+./dmrconfig -c MD9600.conf
 ```
 It will read and save the codeplug stored in the radio as *backup.img*.
 Rename and keep this file in case anything goes wrong. 
