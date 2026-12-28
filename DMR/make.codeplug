@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #
-# usage: ./make.codeplug > <outputfile>
+# usage: ./make.codeplug "RADIO" <outputfile>
 #
 #
 # Script to generate a config file for dmrconfig to program DMR radios.
@@ -12,15 +12,17 @@
 # For info about dmrconfig see https://github.com/OpenRTX/dmrconfig/wiki
 #
 # As an example of what needed to be entered (currently):
-# wc -l digital.repeaters.inp are 32 lines. 
-# wc -l talkgroups.inp are 27 lines.
-# wc -l contacts.inp 29 lines.
-# wc -l analog.channels.inp 82 lines long, one per frequency. 
+# wc -l analog.channels.inp    are 82 lines long, one per frequency.
+# wc -l contacts.inp           are 29 lines.
+# wc -l digital.repeaters.inp  are 32 lines. 
+# wc -l talkgroups.inp         are 27 lines.
+# wc -l user.inp               are  3 lines long, user information
 #
 #
-# A list of contacts/users are included from the radioid
+# A list of contacts/users is included from the radioid
 # data base. As only 10k entries are available a selection
-# of north European countries are included, 
+# of last keyed up users. This is a log of who keyed up,
+# a script (bm_last_heard) is used to log the events.
 #
 # Written by Ole W. Saastad, LB4PJ, DMR i.d. 2420509
 #
@@ -30,16 +32,12 @@
 # v1.0.3 01 September 2025 Added comments and some renaming.
 # v1.0.4 27 February 2026 Added users from radioid database.
 # v1.0.5 29 September 2026 Rewritten last heard section.
-
-
+# v1.0.6 22 December 2026 Added ring leaders manually
+# v1.0.7 27 December 2026 Rewritten CLI interface. 
 #
-# The script emit output to standard out, output should be
-# redirected to file like:
-# make.codeplug > Codeplugfile.conf
-# 
+# The script emit codeplug output to the output file with stderr to console.
+#
 
-
-echo "Start" > /dev/stderr
 
 # Input files:
 
@@ -47,22 +45,79 @@ export ANALOG_INPUT_FILE=analog.channels.inp
 export REPEATER_INPUT_FILE=digital.repeaters.inp
 export TG_INPUT_FILE=talkgroups.inp
 export CONTACTS=contacts.inp
+export USER=user.inp
+export RADIOINP=radio.inp # A special script for radio some settings. 
 
+# Code start here. 
 
-# Some input parameters:
+is_valid_filepath() {
+    local filepath="$1"
+    local dir
+    local base
+    # Reject empty strings
+    [[ -z "$filepath" ]] && return 1
+    dir=$(dirname "$filepath")
+    base=$(basename "$filepath")
+    # Reject if the filename part is invalid (e.g., '/', '.', '..')
+    if [[ "$base" == "/" || "$base" == "." || "$base" == ".." ]]; then
+        return 1
+    fi
+    # Check that filename contains only safe characters (max 255 chars)
+    if [[ ! "$base" =~ ^[a-zA-Z0-9._-]{1,255}$ ]]; then
+        return 1
+    fi
+    # Check that the parent directory exists and is writable
+    if [[ ! -d "$dir" || ! -w "$dir" ]]; then
+        return 1
+    fi
+    return 0
+}
+# End function is_valid_filename
 
-#RADIO="Retevis RT84"  # This is compatible with Baofeng DM 1701.
-RADIO="TYT MD-9600"   # TYT MD-9600 .
-USER_ID=2420509       # My i.d.
-CALLSIGN=LB4PJ        # My call sign.
-NAME=Ole              # My fist name.
+# Test the command line parameters.
+
+if [ $# -lt 2 ]; then  # Need radio and filename.
+    echo "usage: ./make.codeplug RADIO <outputfile>" > /dev/stderr 
+    exit 1
+fi
+OUTPUTFILE=$2
+# Check if the filepath is valid.
+if ! is_valid_filepath "$OUTPUTFILE"; then
+    echo "Error: Invalid filename '$OUTPUTFILE'" > /dev/stderr
+    exit 1
+fi
+
+# Some user parameters, read from the file user.inp
+USER_ID=$(awk '{if (NR==1) print $1}' $USER)
+CALLSIGN=$(awk '{if (NR==2) print $1}' $USER)
+NAME=$(awk '{if (NR==3) print $1}' $USER)
+
+echo "Generate codeplug to file: "$OUTPUTFILE > /dev/stderr 
+
+# Check if correct radio is selected. 
+if [ "$1" = "TYT MD-9600" ]; then
+    RADIO=$1
+elif  [ "$1" = "Baofeng DM-1701" ] || [ "$1" = "Retevis RT84" ]; then
+    RADIO="Retevis RT84"
+else
+    echo "Radio not recognized, accepted choices are" > /dev/stderr 
+    echo "\"TYT MD-9600\""                            > /dev/stderr 
+    echo "\"Retevis RT84\""                           > /dev/stderr 
+    echo "\"Baofeng DM1701\""                         > /dev/stderr 
+    exit 1
+fi
+echo "Generating codeplug for "$RADIO > /dev/stderr 
 
 # For more information about support for different radios
 # see the github pages as listed above. 
 
 
+# Redirect all output from stdout to the file $OUTPUTFILE
+exec > $OUTPUTFILE
+# Any output to the console must be to stderr from this point. 
+
 # The generative part of the script start here, everything is
-# emitted to stdout.
+# emitted to the output file. 
 
 echo "#Config file for dmrconfig"
 echo Radio: $RADIO
@@ -72,15 +127,17 @@ echo CPS Software Version: V01.05
 
 # If a file named radio is present include it:
 
-if  [ -f radio.inp  ]; then
+if  [ -f $RADIOINP ]; then
 # Some failsafe if the script is run in the DF1701 directory.
-     if  [ "$RADIO" = "TYT MD-9600" ]; then cat radio.inp; fi; 
+     if  [ "$RADIO" = "TYT MD-9600" ]; then cat $RADIOINP; fi; 
 fi
 
 # Its intention is to include things like code for setting
 # buttons or other radio specific code. If file is not
 # present nothing is included. 
-
+#
+# However setting the buttons are other settings
+# using dmrconfig have proven difficult. 
 
 
 gen_TG_list() {
@@ -134,7 +191,7 @@ echo "#"
 }
 
  
-echo "Digital entries" > /dev/stderr
+echo -n "Digital entries" > /dev/stderr
 
 cat <<EOF
 # This is the parameters given to the script. 
@@ -205,7 +262,7 @@ cat <<EOF
 EOF
 
 
-echo "Analog entries" > /dev/stderr
+echo -n ", Analog entries" > /dev/stderr
 
 
 
@@ -332,19 +389,35 @@ EOF
 cat $CONTACTS
 
 # list of last heard users. 
-# BF1701 has only space for 10k entries.
+# BF DM1701 has only space for 10k entries.
 
 # Number of contacts which is Talkgroups:
 export NC=$(cat $CONTACTS |wc -l)
 # Start counting at NC
 
-echo "Dowloading digital contacts from radioid site" > /dev/stderr
+echo -n  ", adding last heard" > /dev/stderr
 
+# Thist script download 9900 user contacts.
+#./last-heard.py 1>&2
+#
+# This just list the newest registred users.
+# The current 9900_last_heard.csv is a long term
+# about 24hrs log og key up stations.
+#
+# The  9900_last_heard.csv is output from the
+# python script bm_last_heard.py
 
-./last-heard.py 1>&2 
 tail +2 9900_last_heard.csv|awk -F,  '{gsub(" ","_",$3);\
      	print "   "NR+ENVIRON["NC"]-1"\t" substr($3,1,15) "\tPrivate\t" $1"  -"}'
+LEN=$(wc -l 9900_last_heard.csv| cut -c1-4)
 
+echo ", adding ww checkin hosts." > /dev/stderr 
+# Add the ring leaders manually 
+export USERS='K6ST|KD9WSO|M7NTE|M0JXE|SP4PSP|YL3IM|OH2DND|KB9TZQ|PU1JLA|G7KDZ|VE3KKA|M7LAG|VU3EFZ|TA3AUW|VA6PW|KG5YCU|WX9USA'
+export LH=$((NC+LEN))  # The LEN is from block above. Limit to 9900 entries. 
+curl -s  https://radioid.net/static/user.csv |\
+  egrep "$USERS" |awk -F, '{gsub(" ","_",$3);\
+     print "   "NR+ENVIRON["LH"]-1"\t"$2"_" substr($3,1,6)"\tPrivate\t" $1"  -"}'
 
 # Set up a regexp :
 #export USERS='(L[A-N]|S[A-M]|O[U-Z]|O[F-J]|JW|3Y|TF|ES|YL|LY)[0-9][A-Z]{2}|K6ST|KD9WSO|M7NTE|M0JXE|SP4PSP|YL3IM|OH2DND|KB9TZQ|PU1JLA|G7KDZ|VE3KKA|M7LAG|VU3EFZ|TA3AUW|VA6PW|KG5YCU|WX9USA|LB2OK'
@@ -355,12 +428,12 @@ tail +2 9900_last_heard.csv|awk -F,  '{gsub(" ","_",$3);\
 #    print "   "NR+ENVIRON["NC"]-1"\t"$2"_" substr($3,1,6)"\tPrivate\t" $1"  -"}'
 
 
-# Alternative method to get the database, with a limit of 95000:
+# Alternative method to get the database, with a limit of 9500:
 
 # Only Europe - over 100k entries.
 #USERS='^2[0-9]{6}'  ; curl -s  https://radioid.net/static/user.csv |\
 #  egrep "$USERS" |awk -F, '{gsub(" ","_",$3);\
-#    print "   "NR+ENVIRON["NC"]-1"\t"$2"_" substr($3,1,6)"\tPrivate\t" $1"  -"}' | head -95000 
+#    print "   "NR+ENVIRON["NC"]-1"\t"$2"_" substr($3,1,6)"\tPrivate\t" $1"  -"}' | head -9500
 
 
 # A list of users with their call sign and name should now been appended to
