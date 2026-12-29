@@ -28,7 +28,7 @@ at some interval. A script is given to do the collection youself.
 
 ## Prerequisites
 You must have `dmrconfig` installed. See the 
-[OpenRTX dmrconfig Wiki](https://github.com) for installation details 
+[OpenRTX dmrconfig Wiki]((https://github.com/OpenRTX/dmrconfig) for installation details 
 and supported hardware.
 
 The [wiki page](https://github.com/OpenRTX/dmrconfig/wiki) 
@@ -44,6 +44,9 @@ which contain the needed information to build dmrconfig.
 Very small changes *"apt-get install libbsd libbsd-dev"* and 
 *"-lbsd"* in the link library line. The function *strnstr* is only found 
 the in the BSD library. 
+
+The issue number 77 should have rectified this problem. Hence the above instructions
+might not apply anymore. 
 
 
 ## Script to generate the codeplug

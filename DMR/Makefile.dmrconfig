@@ -1,3 +1,12 @@
+#
+# The issue number 77 with bsd library is fixed.
+#
+# See:
+# https://github.com/OpenRTX/dmrconfig/issues/77
+#
+# Hence this Makefile is not really needed anymore. 
+#
+
 CC             ?= gcc
 PKG_CONFIG     ?= pkg-config
 
