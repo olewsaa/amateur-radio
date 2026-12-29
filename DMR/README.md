@@ -36,6 +36,11 @@ for dmrconfig contain a lot of information about usage
 of dmrconfig. 
 
 ### Note on building from source
+
+The issue number 77 should have rectified this problem. Hence the
+instructions below might not apply anymore. The current version 
+run without the BSD library.
+
 While the source code is on git and available, the Make file is not fully 
 correct. There are a some missing libraries. The BSD libraries are not
 included in the prerequisites. I have made an updated 
@@ -45,8 +50,6 @@ Very small changes *"apt-get install libbsd libbsd-dev"* and
 *"-lbsd"* in the link library line. The function *strnstr* is only found 
 the in the BSD library. 
 
-The issue number 77 should have rectified this problem. Hence the above instructions
-might not apply anymore. 
 
 
 ## Script to generate the codeplug
