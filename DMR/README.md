@@ -28,7 +28,7 @@ at some interval. A script is given to do the collection youself.
 
 ## Prerequisites
 You must have `dmrconfig` installed. See the 
-[OpenRTX dmrconfig Wiki]((https://github.com/OpenRTX/dmrconfig) for installation details 
+[OpenRTX dmrconfig Wiki](https://github.com/OpenRTX/dmrconfig) for installation details 
 and supported hardware.
 
 The [wiki page](https://github.com/OpenRTX/dmrconfig/wiki) 
