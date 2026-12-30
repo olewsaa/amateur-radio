@@ -1,7 +1,41 @@
 # Winlink TNC and modems
 
+## History
+
+The history with data over radio goes many years back in 
+the 1980s. 
+
+### The TNC
+The TNC was a box that took the keystrokes from the 
+terminal serial line, RS232, and put then into X25 type packets, 
+the amateurs used an adapted standard AX25. This put the string 
+of bytes (characters typed) into a packet's payload. Hence the name
+packet radio. 
+
+### The modem
+The modem translate the serial bits ones and zeroes 
+into 1200 Hz and 2200 Hz tones. In standard 1200 baud AX.25 
+packet radio (Bell 202 AFSK), 1200 Hz is the Mark (1) and 2200 Hz 
+is the Space (0). Actually it detect flanks rather than the 
+frequency itself.
+
+These frequencies were the modulation send over the radio. 
+The speed was 1200 bits/second (Baud). About 120 characters 
+per second. 
+
+More than enough for a pure text bulletin board. 
+
+![Old packet radio](8packetstation.gif)
+
+This old setup still live today, but all signal handling 
+are taken over by software. 
+
+
+## Modern - Only software
+
 Figures about how the Terminal Node Controller and
-the Modems work together and the data flow. 
+the Modems work together and the data flow. Some 
+manually drawn, but most by Gemini.
 
 CAT control done on dedicated control lines and
 libraries.
@@ -10,7 +44,6 @@ An overview of Winlink client Pat propagating
 through the TNC, modem and soundcard to the 
 transceiver:
 ![TNC and modem overview](TNC-Softmodem.jpg)
-
 
 More details how data and control uses ports to
 control the TNC and how the modem works with the 
